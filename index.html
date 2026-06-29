@@ -1,0 +1,1473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAT 计算机辅助翻译系统</title>
+  <style>
+    /* ============================================================
+       全局样式与 CSS 变量 —— 统一配色，便于主题维护
+       ============================================================ */
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #dbeafe;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --radius: 10px;
+      --shadow: 0 1px 3px rgba(0,0,0,.08), 0 4px 12px rgba(0,0,0,.04);
+      --nav-height: 56px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ============================================================
+       顶部导航栏 —— 四个功能标签页
+       ============================================================ */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: var(--nav-height);
+      padding: 0 1.5rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    .navbar-brand {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary);
+      white-space: nowrap;
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: .25rem;
+      list-style: none;
+      overflow-x: auto;
+    }
+
+    .nav-tabs button {
+      padding: .45rem 1rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: .875rem;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background .15s, color .15s;
+    }
+
+    .nav-tabs button:hover { background: var(--primary-light); color: var(--primary); }
+    .nav-tabs button.active { background: var(--primary); color: #fff; }
+
+    /* ============================================================
+       主内容区
+       ============================================================ */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.25rem 1rem 2rem;
+    }
+
+    .tab-panel { display: none; animation: fadeIn .25s ease; }
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: .75rem;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+    }
+
+    /* 提示横幅 */
+    .hint-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: .6rem;
+      padding: .75rem 1rem;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius);
+      color: #92400e;
+      font-size: .875rem;
+      margin-bottom: 1rem;
+    }
+
+    .hint-banner strong { color: #b45309; }
+
+    /* 表单控件 */
+    label { font-size: .8125rem; font-weight: 500; color: var(--text-muted); display: block; margin-bottom: .3rem; }
+
+    input[type="text"], input[type="password"], select, textarea {
+      width: 100%;
+      padding: .55rem .75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: .875rem;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color .15s, box-shadow .15s;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+
+    .form-row {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-bottom: .75rem;
+    }
+
+    .form-group { flex: 1; min-width: 140px; }
+
+    /* 按钮 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .35rem;
+      padding: .55rem 1.1rem;
+      border: none;
+      border-radius: 6px;
+      font-size: .875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background .15s, transform .1s;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-danger  { background: var(--danger);  color: #fff; }
+    .btn-danger:hover  { background: #b91c1c; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-outline:hover { background: var(--bg); }
+    .btn-sm { padding: .35rem .7rem; font-size: .8125rem; }
+
+    .btn-group { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+
+    /* 翻译双栏布局 */
+    .translate-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: .5rem;
+    }
+
+    .panel-header span { font-size: .8125rem; font-weight: 600; color: var(--text-muted); }
+
+    .match-badge {
+      display: none;
+      font-size: .75rem;
+      padding: .15rem .5rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .match-badge.corpus { background: #dcfce7; color: #166534; display: inline-block; }
+    .match-badge.tm     { background: #dbeafe; color: #1e40af; display: inline-block; }
+
+    /* API 设置折叠面板 */
+    .api-panel summary {
+      cursor: pointer;
+      font-size: .875rem;
+      font-weight: 600;
+      color: var(--primary);
+      padding: .5rem 0;
+      list-style: none;
+    }
+
+    .api-panel summary::-webkit-details-marker { display: none; }
+    .api-panel summary::before { content: "▶ "; font-size: .7rem; }
+    .api-panel[open] summary::before { content: "▼ "; }
+
+    .api-panel .api-fields { padding-top: .75rem; }
+
+    /* 记忆库 / 语料库 列表 */
+    .entry-list { list-style: none; max-height: 480px; overflow-y: auto; }
+
+    .entry-item {
+      display: flex;
+      gap: .75rem;
+      padding: .75rem;
+      border-bottom: 1px solid var(--border);
+      align-items: flex-start;
+    }
+
+    .entry-item:last-child { border-bottom: none; }
+    .entry-item:hover { background: #f8fafc; }
+
+    .entry-content { flex: 1; min-width: 0; }
+    .entry-source { font-size: .875rem; word-break: break-word; }
+    .entry-target { font-size: .8125rem; color: var(--text-muted); margin-top: .25rem; word-break: break-word; }
+    .entry-meta   { font-size: .75rem; color: var(--text-muted); margin-top: .2rem; }
+
+    .empty-state {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: var(--text-muted);
+      font-size: .875rem;
+    }
+
+    /* 字幕翻译进度 */
+    .progress-bar-wrap {
+      height: 6px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: .75rem 0;
+      display: none;
+    }
+
+    .progress-bar-wrap.show { display: block; }
+    .progress-bar { height: 100%; background: var(--primary); width: 0%; transition: width .3s; }
+
+    .status-text { font-size: .8125rem; color: var(--text-muted); min-height: 1.2em; }
+
+    /* Toast 通知 */
+    .toast-container {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      z-index: 999;
+      display: flex;
+      flex-direction: column;
+      gap: .5rem;
+    }
+
+    .toast {
+      padding: .65rem 1rem;
+      border-radius: 8px;
+      font-size: .875rem;
+      color: #fff;
+      box-shadow: var(--shadow);
+      animation: slideIn .25s ease;
+      max-width: 320px;
+    }
+
+    .toast.info    { background: var(--primary); }
+    .toast.success { background: var(--success); }
+    .toast.error   { background: var(--danger); }
+    .toast.warning { background: var(--warning); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    /* 搜索框 */
+    .search-bar { margin-bottom: .75rem; }
+
+    /* 统计信息 */
+    .stats { font-size: .8125rem; color: var(--text-muted); margin-bottom: .75rem; }
+
+    /* 响应式 */
+    @media (max-width: 768px) {
+      .navbar { flex-direction: column; height: auto; padding: .75rem 1rem; gap: .5rem; }
+      .translate-grid { grid-template-columns: 1fr; }
+      .form-row { flex-direction: column; }
+      .form-group { min-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ================================================================
+     顶部导航栏：四个功能模块入口
+     ================================================================ -->
+<header class="navbar">
+  <div class="navbar-brand">CAT 翻译系统</div>
+  <nav>
+    <ul class="nav-tabs" id="navTabs">
+      <li><button class="active" data-tab="translate">文本翻译</button></li>
+      <li><button data-tab="memory">记忆库管理</button></li>
+      <li><button data-tab="corpus">语料库</button></li>
+      <li><button data-tab="subtitle">字幕翻译</button></li>
+    </ul>
+  </nav>
+</header>
+
+<main class="container">
+
+  <!-- ==============================================================
+       模块一：文本翻译
+       流程：输入原文 → 语料库匹配 → 记忆库匹配 → 百度API翻译
+       ============================================================== -->
+  <section id="panel-translate" class="tab-panel active">
+
+    <div class="hint-banner">
+      <span>💡</span>
+      <div>
+        <strong>节约 API 调用提示：</strong>
+        重复或相似句子会优先从<strong>语料库</strong>和<strong>翻译记忆库</strong>中模糊匹配并自动回填译文，无需再次调用百度翻译 API。
+      </div>
+    </div>
+
+    <!-- API 设置面板：用户自行填写百度翻译 APP ID 与密钥 -->
+    <div class="card">
+      <details class="api-panel" id="apiPanel">
+        <summary>⚙️ 百度翻译 API 设置</summary>
+        <div class="api-fields">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="appId">APP ID</label>
+              <input type="text" id="appId" placeholder="请输入百度翻译 APP ID">
+            </div>
+            <div class="form-group">
+              <label for="secretKey">密钥 (Secret Key)</label>
+              <input type="password" id="secretKey" placeholder="请输入密钥">
+            </div>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary btn-sm" id="saveApiBtn">保存 API 配置</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card">
+      <!-- 语种选择 -->
+      <div class="form-row">
+        <div class="form-group">
+          <label for="fromLang">源语言</label>
+          <select id="fromLang">
+            <option value="auto">自动检测</option>
+            <option value="zh">中文</option>
+            <option value="en" selected>英语</option>
+            <option value="ja">日语</option>
+            <option value="ko">韩语</option>
+            <option value="fr">法语</option>
+            <option value="de">德语</option>
+            <option value="es">西班牙语</option>
+            <option value="ru">俄语</option>
+            <option value="pt">葡萄牙语</option>
+            <option value="it">意大利语</option>
+            <option value="ar">阿拉伯语</option>
+            <option value="th">泰语</option>
+            <option value="vi">越南语</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="toLang">目标语言</label>
+          <select id="toLang">
+            <option value="zh" selected>中文</option>
+            <option value="en">英语</option>
+            <option value="ja">日语</option>
+            <option value="ko">韩语</option>
+            <option value="fr">法语</option>
+            <option value="de">德语</option>
+            <option value="es">西班牙语</option>
+            <option value="ru">俄语</option>
+            <option value="pt">葡萄牙语</option>
+            <option value="it">意大利语</option>
+            <option value="ar">阿拉伯语</option>
+            <option value="th">泰语</option>
+            <option value="vi">越南语</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" id="swapLangBtn" title="交换语种">⇄ 交换</button>
+      </div>
+
+      <!-- 左右分栏：原文 / 译文 -->
+      <div class="translate-grid">
+        <div>
+          <div class="panel-header">
+            <span>原文</span>
+            <span id="sourceMatchBadge" class="match-badge"></span>
+          </div>
+          <textarea id="sourceText" placeholder="在此输入待翻译文本…" rows="12"></textarea>
+        </div>
+        <div>
+          <div class="panel-header">
+            <span>译文</span>
+          </div>
+          <textarea id="targetText" placeholder="译文将显示在此处…" rows="12" readonly></textarea>
+        </div>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="translateBtn">翻译</button>
+        <button class="btn btn-outline" id="clearTranslateBtn">清空</button>
+        <button class="btn btn-outline" id="copyTargetBtn">复制译文</button>
+      </div>
+      <p class="status-text" id="translateStatus"></p>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       模块二：翻译记忆库 (TM) 管理
+       ============================================================== -->
+  <section id="panel-memory" class="tab-panel">
+    <div class="card">
+      <div class="card-title">翻译记忆库 (TM)</div>
+      <p class="stats" id="tmStats">共 0 条记忆</p>
+      <div class="search-bar">
+        <input type="text" id="tmSearch" placeholder="搜索记忆库…">
+      </div>
+      <ul class="entry-list" id="tmList"></ul>
+      <div class="btn-group">
+        <button class="btn btn-danger btn-sm" id="clearTmBtn">清空记忆库</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       模块三：双语语料库
+       支持批量粘贴导入，翻译时优先匹配
+       ============================================================== -->
+  <section id="panel-corpus" class="tab-panel">
+    <div class="card">
+      <div class="card-title">导入双语语料</div>
+      <p style="font-size:.8125rem;color:var(--text-muted);margin-bottom:.75rem;">
+        支持以下格式（每行一条）：<br>
+        ① Tab 分隔：<code>原文\t译文</code> &nbsp; ② 竖线分隔：<code>原文 | 译文</code><br>
+        ③ 等号分隔：<code>原文 === 译文</code> &nbsp; ④ 空行分隔的双行对（原文一行，译文一行）
+      </p>
+      <textarea id="corpusImport" placeholder="粘贴行业双语语料…" rows="8"></textarea>
+      <div class="btn-group">
+        <button class="btn btn-primary btn-sm" id="importCorpusBtn">导入语料</button>
+        <button class="btn btn-outline btn-sm" id="clearCorpusInputBtn">清空输入</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">语料库列表</div>
+      <p class="stats" id="corpusStats">共 0 条语料</p>
+      <div class="search-bar">
+        <input type="text" id="corpusSearch" placeholder="搜索语料库…">
+      </div>
+      <ul class="entry-list" id="corpusList"></ul>
+      <div class="btn-group">
+        <button class="btn btn-danger btn-sm" id="clearCorpusBtn">清空语料库</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==============================================================
+       模块四：SRT 字幕批量翻译
+       ============================================================== -->
+  <section id="panel-subtitle" class="tab-panel">
+    <div class="hint-banner">
+      <span>🎬</span>
+      <div>粘贴完整 SRT 字幕文本，系统将逐条翻译字幕内容，生成<strong>双语字幕</strong>（原文 + 译文），并支持一键复制。</div>
+    </div>
+
+    <div class="card">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="srtFromLang">源语言</label>
+          <select id="srtFromLang">
+            <option value="auto">自动检测</option>
+            <option value="en" selected>英语</option>
+            <option value="zh">中文</option>
+            <option value="ja">日语</option>
+            <option value="ko">韩语</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="srtToLang">目标语言</label>
+          <select id="srtToLang">
+            <option value="zh" selected>中文</option>
+            <option value="en">英语</option>
+            <option value="ja">日语</option>
+            <option value="ko">韩语</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="srtInput">SRT 字幕原文</label>
+      <textarea id="srtInput" placeholder="粘贴 SRT 格式字幕…" rows="10"></textarea>
+
+      <div class="progress-bar-wrap" id="srtProgressWrap">
+        <div class="progress-bar" id="srtProgressBar"></div>
+      </div>
+      <p class="status-text" id="srtStatus"></p>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="translateSrtBtn">开始翻译字幕</button>
+        <button class="btn btn-outline" id="clearSrtBtn">清空</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">双语字幕输出</div>
+      <textarea id="srtOutput" placeholder="翻译完成后显示双语 SRT…" rows="12" readonly></textarea>
+      <div class="btn-group">
+        <button class="btn btn-success" id="copySrtBtn">一键复制双语字幕</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+/* ==================================================================
+   CAT 计算机辅助翻译系统 —— 主脚本
+   架构说明（适合 PPT 讲解）：
+   1. Storage      — LocalStorage 持久化层
+   2. MD5          — 百度 API 签名算法
+   3. BaiduAPI     — 调用百度翻译接口
+   4. Matcher      — 模糊匹配引擎（语料库 > 记忆库）
+   5. TM           — 翻译记忆库业务逻辑
+   6. Corpus       — 双语语料库业务逻辑
+   7. SRT          — 字幕解析与批量翻译
+   8. UI           — 界面交互与事件绑定
+   ================================================================== */
+
+(function () {
+  'use strict';
+
+  /* ================================================================
+     模块 1：常量与 LocalStorage 键名
+     ================================================================ */
+  const LS_KEYS = {
+    API:     'cat_api_config',      // 百度 API 配置
+    TM:      'cat_tm_entries',      // 翻译记忆库
+    CORPUS:  'cat_corpus_entries',  // 双语语料库
+  };
+
+  /** 模糊匹配相似度阈值（0~1），越高越严格 */
+  const MATCH_THRESHOLD = 0.82;
+
+  /** 百度翻译 API 端点 */
+  const BAIDU_API_URL = 'https://fanyi-api.baidu.com/api/trans/vip/translate';
+
+  /* ================================================================
+     模块 2：LocalStorage 持久化工具
+     所有数据刷新页面后不丢失
+     ================================================================ */
+  const Storage = {
+    get(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    },
+    remove(key) {
+      localStorage.removeItem(key);
+    }
+  };
+
+  /* ================================================================
+     模块 3：MD5 算法（纯 JS 实现，用于百度 API 签名）
+     签名规则：sign = MD5(appid + q + salt + secretKey)
+     ================================================================ */
+  const MD5 = (function () {
+    function safeAdd(x, y) {
+      const lsw = (x & 0xffff) + (y & 0xffff);
+      const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
+      return (msw << 16) | (lsw & 0xffff);
+    }
+    function bitRotateLeft(num, cnt) {
+      return (num << cnt) | (num >>> (32 - cnt));
+    }
+    function md5cmn(q, a, b, x, s, t) {
+      return safeAdd(bitRotateLeft(safeAdd(safeAdd(a, q), safeAdd(x, t)), s), b);
+    }
+    function md5ff(a, b, c, d, x, s, t) { return md5cmn((b & c) | (~b & d), a, b, x, s, t); }
+    function md5gg(a, b, c, d, x, s, t) { return md5cmn((b & d) | (c & ~d), a, b, x, s, t); }
+    function md5hh(a, b, c, d, x, s, t) { return md5cmn(b ^ c ^ d, a, b, x, s, t); }
+    function md5ii(a, b, c, d, x, s, t) { return md5cmn(c ^ (b | ~d), a, b, x, s, t); }
+
+    function binlMD5(x, len) {
+      x[len >> 5] |= 0x80 << (len % 32);
+      x[(((len + 64) >>> 9) << 4) + 14] = len;
+      let a = 1732584193, b = -271733879, c = -1732584194, d = 271733878;
+      for (let i = 0; i < x.length; i += 16) {
+        const oa = a, ob = b, oc = c, od = d;
+        a = md5ff(a,b,c,d,x[i],7,-680876936);  d = md5ff(d,a,b,c,x[i+1],12,-389564586);
+        c = md5ff(c,d,a,b,x[i+2],17,606105819); b = md5ff(b,c,d,a,x[i+3],22,-1044525330);
+        a = md5ff(a,b,c,d,x[i+4],7,-176418897); d = md5ff(d,a,b,c,x[i+5],12,1200080426);
+        c = md5ff(c,d,a,b,x[i+6],17,-1473231341);b = md5ff(b,c,d,a,x[i+7],22,-45705983);
+        a = md5ff(a,b,c,d,x[i+8],7,1770035416); d = md5ff(d,a,b,c,x[i+9],12,-1958414417);
+        c = md5ff(c,d,a,b,x[i+10],17,-42063);   b = md5ff(b,c,d,a,x[i+11],22,-1990404162);
+        a = md5ff(a,b,c,d,x[i+12],7,1804603682);d = md5ff(d,a,b,c,x[i+13],12,-40341101);
+        c = md5ff(c,d,a,b,x[i+14],17,-1502002290);b = md5ff(b,c,d,a,x[i+15],22,1236535329);
+        a = md5gg(a,b,c,d,x[i+1],5,-165796510); d = md5gg(d,a,b,c,x[i+6],9,-1069501632);
+        c = md5gg(c,d,a,b,x[i+11],14,643717713); b = md5gg(b,c,d,a,x[i],20,-373897302);
+        a = md5gg(a,b,c,d,x[i+5],5,-701558691); d = md5gg(d,a,b,c,x[i+10],9,38016083);
+        c = md5gg(c,d,a,b,x[i+15],14,-660478335);b = md5gg(b,c,d,a,x[i+4],20,-405537848);
+        a = md5gg(a,b,c,d,x[i+9],5,568446438);  d = md5gg(d,a,b,c,x[i+14],9,-1019803690);
+        c = md5gg(c,d,a,b,x[i+3],14,-187363961); b = md5gg(b,c,d,a,x[i+8],20,1163531501);
+        a = md5gg(a,b,c,d,x[i+13],5,-1444681467);d = md5gg(d,a,b,c,x[i+2],9,-51403784);
+        c = md5gg(c,d,a,b,x[i+7],14,1735328473); b = md5gg(b,c,d,a,x[i+12],20,-1926607734);
+        a = md5hh(a,b,c,d,x[i+5],4,-378558);    d = md5hh(d,a,b,c,x[i+8],11,-2022574463);
+        c = md5hh(c,d,a,b,x[i+11],16,1839030562);b = md5hh(b,c,d,a,x[i+14],23,-35309556);
+        a = md5hh(a,b,c,d,x[i+1],4,-1530992060); d = md5hh(d,a,b,c,x[i+4],11,1272893353);
+        c = md5hh(c,d,a,b,x[i+7],16,-155497632); b = md5hh(b,c,d,a,x[i+10],23,-1094730640);
+        a = md5hh(a,b,c,d,x[i+13],4,681279174);  d = md5hh(d,a,b,c,x[i],11,-358537222);
+        c = md5hh(c,d,a,b,x[i+3],16,-722521979); b = md5hh(b,c,d,a,x[i+6],23,76029189);
+        a = md5hh(a,b,c,d,x[i+9],4,-640364487);  d = md5hh(d,a,b,c,x[i+12],11,-421815835);
+        c = md5hh(c,d,a,b,x[i+15],16,530742520); b = md5hh(b,c,d,a,x[i+2],23,-995338651);
+        a = md5ii(a,b,c,d,x[i],6,-198630844);    d = md5ii(d,a,b,c,x[i+7],10,1126891415);
+        c = md5ii(c,d,a,b,x[i+14],15,-1416354905);b = md5ii(b,c,d,a,x[i+5],21,-57434055);
+        a = md5ii(a,b,c,d,x[i+12],6,1700485571); d = md5ii(d,a,b,c,x[i+3],10,-1894986606);
+        c = md5ii(c,d,a,b,x[i+10],15,-1051523);  b = md5ii(b,c,d,a,x[i+1],21,-2054922799);
+        a = md5ii(a,b,c,d,x[i+8],6,1873313359);  d = md5ii(d,a,b,c,x[i+15],10,-30611744);
+        c = md5ii(c,d,a,b,x[i+6],15,-1560198380);b = md5ii(b,c,d,a,x[i+13],21,1309151649);
+        a = md5ii(a,b,c,d,x[i+4],6,-145523070);  d = md5ii(d,a,b,c,x[i+11],10,-1120210379);
+        c = md5ii(c,d,a,b,x[i+2],15,718787259);  b = md5ii(b,c,d,a,x[i+9],21,-343485551);
+        a = safeAdd(a, oa); b = safeAdd(b, ob); c = safeAdd(c, oc); d = safeAdd(d, od);
+      }
+      return [a, b, c, d];
+    }
+
+    function str2binl(str) {
+      const bin = [];
+      const mask = 0xff;
+      for (let i = 0; i < str.length * 8; i += 8) {
+        bin[i >> 5] |= (str.charCodeAt(i / 8) & mask) << (i % 32);
+      }
+      return bin;
+    }
+
+    function binl2hex(binarray) {
+      const hexTab = '0123456789abcdef';
+      let str = '';
+      for (let i = 0; i < binarray.length * 4; i++) {
+        str += hexTab.charAt((binarray[i >> 2] >> ((i % 4) * 8 + 4)) & 0xf)
+             + hexTab.charAt((binarray[i >> 2] >> ((i % 4) * 8)) & 0xf);
+      }
+      return str;
+    }
+
+    return function (str) {
+      return binl2hex(binlMD5(str2binl(str), str.length * 8));
+    };
+  })();
+
+  /* ================================================================
+     模块 4：工具函数
+     ================================================================ */
+  function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function normalizeText(text) {
+    return text.trim().replace(/\s+/g, ' ');
+  }
+
+  /** Toast 通知 */
+  function showToast(message, type = 'info') {
+    const container = document.getElementById('toastContainer');
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.textContent = message;
+    container.appendChild(el);
+    setTimeout(() => el.remove(), 3500);
+  }
+
+  /** 防抖：输入时延迟触发匹配，避免频繁计算 */
+  function debounce(fn, delay) {
+    let timer;
+    return function (...args) {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
+  /* ================================================================
+     模块 5：模糊匹配引擎
+     使用 Levenshtein 编辑距离计算相似度
+     匹配优先级：语料库 > 翻译记忆库
+     ================================================================ */
+  const Matcher = {
+    /** 计算两个字符串的相似度 (0~1) */
+    similarity(a, b) {
+      a = normalizeText(a);
+      b = normalizeText(b);
+      if (!a || !b) return 0;
+      if (a === b) return 1;
+
+      const lenA = a.length, lenB = b.length;
+      const maxLen = Math.max(lenA, lenB);
+      if (maxLen === 0) return 1;
+
+      /* 包含关系加权：短句被长句包含时视为高相似 */
+      if (a.includes(b) || b.includes(a)) {
+        const shorter = Math.min(lenA, lenB);
+        return shorter / maxLen >= 0.5 ? 0.9 : shorter / maxLen;
+      }
+
+      /* Levenshtein 距离 */
+      const dp = Array.from({ length: lenA + 1 }, () => new Array(lenB + 1).fill(0));
+      for (let i = 0; i <= lenA; i++) dp[i][0] = i;
+      for (let j = 0; j <= lenB; j++) dp[0][j] = j;
+      for (let i = 1; i <= lenA; i++) {
+        for (let j = 1; j <= lenB; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i-1][j] + 1, dp[i][j-1] + 1, dp[i-1][j-1] + cost);
+        }
+      }
+      return 1 - dp[lenA][lenB] / maxLen;
+    },
+
+    /**
+     * 在条目列表中查找最佳匹配
+     * @returns {{ entry, score, type } | null}
+     */
+    findBest(source, entries) {
+      let best = null;
+      let bestScore = 0;
+      const normalized = normalizeText(source);
+
+      for (const entry of entries) {
+        /* 精确匹配优先 */
+        if (normalizeText(entry.source) === normalized) {
+          return { entry, score: 1, type: 'exact' };
+        }
+        const score = this.similarity(source, entry.source);
+        if (score >= MATCH_THRESHOLD && score > bestScore) {
+          bestScore = score;
+          best = { entry, score, type: 'fuzzy' };
+        }
+      }
+      return best;
+    },
+
+    /**
+     * 综合查找：语料库优先，其次记忆库
+     * @returns {{ target, source: 'corpus'|'tm', score } | null}
+     */
+    lookup(source) {
+      const corpusEntries = Corpus.getAll();
+      const corpusMatch = this.findBest(source, corpusEntries);
+      if (corpusMatch) {
+        return { target: corpusMatch.entry.target, source: 'corpus', score: corpusMatch.score };
+      }
+
+      const tmEntries = TM.getAll();
+      const tmMatch = this.findBest(source, tmEntries);
+      if (tmMatch) {
+        return { target: tmMatch.entry.target, source: 'tm', score: tmMatch.score };
+      }
+
+      return null;
+    }
+  };
+
+  /* ================================================================
+     模块 6：百度翻译 API 封装
+     ================================================================ */
+  const BaiduAPI = {
+    getConfig() {
+      return Storage.get(LS_KEYS.API, { appId: '', secretKey: '' });
+    },
+
+    saveConfig(appId, secretKey) {
+      Storage.set(LS_KEYS.API, { appId, secretKey });
+    },
+
+    /** 调用百度翻译 API，返回译文文本 */
+    async translate(text, from, to) {
+      const { appId, secretKey } = this.getConfig();
+      if (!appId || !secretKey) {
+        throw new Error('请先配置百度翻译 APP ID 和密钥');
+      }
+
+      const q = text;
+      const salt = Date.now().toString();
+      const sign = MD5(appId + q + salt + secretKey);
+
+      const params = new URLSearchParams({
+        q, from, to, appid: appId, salt, sign
+      });
+
+      const url = `${BAIDU_API_URL}?${params.toString()}`;
+
+      let response;
+      try {
+        response = await fetch(url, { method: 'GET' });
+      } catch (err) {
+        /* 浏览器 CORS 限制时的友好提示 */
+        throw new Error('网络请求失败（可能受浏览器跨域限制）。请确认 API 配置正确，或在服务端代理转发请求。');
+      }
+
+      if (!response.ok) {
+        throw new Error(`HTTP 错误：${response.status}`);
+      }
+
+      const data = await response.json();
+      if (data.error_code) {
+        const msg = data.error_msg || '未知错误';
+        throw new Error(`百度 API 错误 [${data.error_code}]：${msg}`);
+      }
+
+      if (!data.trans_result || !data.trans_result.length) {
+        throw new Error('API 返回结果为空');
+      }
+
+      return data.trans_result.map(item => item.dst).join('\n');
+    }
+  };
+
+  /* ================================================================
+     模块 7：翻译记忆库 (TM) 业务逻辑
+     ================================================================ */
+  const TM = {
+    getAll() {
+      return Storage.get(LS_KEYS.TM, []);
+    },
+
+    saveAll(entries) {
+      Storage.set(LS_KEYS.TM, entries);
+    },
+
+    /** 添加或更新记忆（相同原文则更新译文） */
+    add(source, target, fromLang, toLang) {
+      const entries = this.getAll();
+      const normalized = normalizeText(source);
+      const existing = entries.find(e => normalizeText(e.source) === normalized);
+
+      if (existing) {
+        existing.target = target;
+        existing.fromLang = fromLang;
+        existing.toLang = toLang;
+        existing.updatedAt = Date.now();
+      } else {
+        entries.unshift({
+          id: generateId(),
+          source: source.trim(),
+          target: target.trim(),
+          fromLang,
+          toLang,
+          createdAt: Date.now()
+        });
+      }
+      this.saveAll(entries);
+    },
+
+    remove(id) {
+      this.saveAll(this.getAll().filter(e => e.id !== id));
+    },
+
+    clear() {
+      Storage.remove(LS_KEYS.TM);
+    }
+  };
+
+  /* ================================================================
+     模块 8：双语语料库业务逻辑
+     ================================================================ */
+  const Corpus = {
+    getAll() {
+      return Storage.get(LS_KEYS.CORPUS, []);
+    },
+
+    saveAll(entries) {
+      Storage.set(LS_KEYS.CORPUS, entries);
+    },
+
+    /**
+     * 解析批量导入文本，支持多种分隔格式
+     * @returns {Array<{source, target}>}
+     */
+    parseImportText(text) {
+      const results = [];
+      const lines = text.split(/\r?\n/);
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i].trim();
+        i++;
+
+        if (!line) continue;
+
+        /* 格式：原文\t译文 或 原文 | 译文 或 原文 === 译文 */
+        const tabMatch = line.match(/^(.+?)\t(.+)$/);
+        if (tabMatch) {
+          results.push({ source: tabMatch[1].trim(), target: tabMatch[2].trim() });
+          continue;
+        }
+
+        const pipeMatch = line.match(/^(.+?)\s*\|\s*(.+)$/);
+        if (pipeMatch) {
+          results.push({ source: pipeMatch[1].trim(), target: pipeMatch[2].trim() });
+          continue;
+        }
+
+        const eqMatch = line.match(/^(.+?)\s*===\s*(.+)$/);
+        if (eqMatch) {
+          results.push({ source: eqMatch[1].trim(), target: eqMatch[2].trim() });
+          continue;
+        }
+
+        /* 格式：双行对（原文一行，下一行译文） */
+        if (i < lines.length) {
+          const nextLine = lines[i].trim();
+          if (nextLine) {
+            results.push({ source: line, target: nextLine });
+            i++;
+            continue;
+          }
+        }
+
+        /* 无法解析的单行跳过 */
+      }
+
+      return results;
+    },
+
+    /** 批量导入，跳过重复原文 */
+    importBatch(items) {
+      const entries = this.getAll();
+      const existingSources = new Set(entries.map(e => normalizeText(e.source)));
+      let added = 0;
+
+      for (const item of items) {
+        const norm = normalizeText(item.source);
+        if (!norm || !item.target.trim()) continue;
+        if (existingSources.has(norm)) continue;
+
+        entries.unshift({
+          id: generateId(),
+          source: item.source.trim(),
+          target: item.target.trim(),
+          createdAt: Date.now()
+        });
+        existingSources.add(norm);
+        added++;
+      }
+
+      this.saveAll(entries);
+      return added;
+    },
+
+    remove(id) {
+      this.saveAll(this.getAll().filter(e => e.id !== id));
+    },
+
+    clear() {
+      Storage.remove(LS_KEYS.CORPUS);
+    }
+  };
+
+  /* ================================================================
+     模块 9：SRT 字幕解析与双语生成
+     ================================================================ */
+  const SRT = {
+    /**
+     * 解析 SRT 文本为结构化块
+     * @returns {Array<{ index, timecode, lines: string[] }>}
+     */
+    parse(srtText) {
+      const blocks = [];
+      const chunks = srtText.trim().split(/\n\s*\n/);
+
+      for (const chunk of chunks) {
+        const lines = chunk.trim().split(/\r?\n/);
+        if (lines.length < 2) continue;
+
+        const index = lines[0].trim();
+        const timecode = lines[1].trim();
+
+        /* 验证时间轴格式 */
+        if (!/\d{2}:\d{2}:\d{2}[,\.]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[,\.]\d{3}/.test(timecode)) {
+          continue;
+        }
+
+        const textLines = lines.slice(2).filter(l => l.trim());
+        if (textLines.length === 0) continue;
+
+        blocks.push({ index, timecode, lines: textLines });
+      }
+
+      return blocks;
+    },
+
+    /**
+     * 将翻译结果合成为双语 SRT
+     * 格式：序号 / 时间轴 / 原文 / 译文
+     */
+    buildBilingual(blocks) {
+      return blocks.map(block => {
+        const original = block.originalLines.join('\n');
+        const translated = block.translatedLines.join('\n');
+        return `${block.index}\n${block.timecode}\n${original}\n${translated}`;
+      }).join('\n\n') + '\n';
+    }
+  };
+
+  /* ================================================================
+     模块 10：UI 渲染与交互
+     ================================================================ */
+  const UI = {
+    init() {
+      this.loadApiConfig();
+      this.bindTabs();
+      this.bindTranslate();
+      this.bindMemory();
+      this.bindCorpus();
+      this.bindSubtitle();
+      this.renderTmList();
+      this.renderCorpusList();
+    },
+
+    /* ---------- API 配置 ---------- */
+    loadApiConfig() {
+      const config = BaiduAPI.getConfig();
+      document.getElementById('appId').value = config.appId || '';
+      document.getElementById('secretKey').value = config.secretKey || '';
+    },
+
+    /* ---------- 标签页切换 ---------- */
+    bindTabs() {
+      const buttons = document.querySelectorAll('#navTabs button');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          document.getElementById(`panel-${btn.dataset.tab}`).classList.add('active');
+        });
+      });
+    },
+
+    /* ---------- 文本翻译模块 ---------- */
+    bindTranslate() {
+      const sourceText   = document.getElementById('sourceText');
+      const targetText   = document.getElementById('targetText');
+      const matchBadge   = document.getElementById('sourceMatchBadge');
+      const statusEl     = document.getElementById('translateStatus');
+
+      /* 保存 API 配置 */
+      document.getElementById('saveApiBtn').addEventListener('click', () => {
+        const appId = document.getElementById('appId').value.trim();
+        const secretKey = document.getElementById('secretKey').value.trim();
+        if (!appId || !secretKey) {
+          showToast('请填写完整的 APP ID 和密钥', 'warning');
+          return;
+        }
+        BaiduAPI.saveConfig(appId, secretKey);
+        showToast('API 配置已保存', 'success');
+      });
+
+      /* 交换语种 */
+      document.getElementById('swapLangBtn').addEventListener('click', () => {
+        const from = document.getElementById('fromLang');
+        const to   = document.getElementById('toLang');
+        if (from.value === 'auto') {
+          showToast('源语言为自动检测时无法交换', 'warning');
+          return;
+        }
+        const tmp = from.value;
+        from.value = to.value;
+        to.value = tmp;
+        /* 同时交换文本框内容 */
+        const src = sourceText.value;
+        sourceText.value = targetText.value;
+        targetText.value = src;
+      });
+
+      /**
+       * 输入时实时匹配：语料库 > 记忆库
+       * 匹配成功则自动回填译文，显示来源徽章
+       */
+      const onSourceInput = debounce(() => {
+        const text = sourceText.value.trim();
+        matchBadge.className = 'match-badge';
+        matchBadge.textContent = '';
+
+        if (!text) {
+          return;
+        }
+
+        const match = Matcher.lookup(text);
+        if (match) {
+          targetText.value = match.target;
+          if (match.source === 'corpus') {
+            matchBadge.className = 'match-badge corpus';
+            matchBadge.textContent = `语料库匹配 (${Math.round(match.score * 100)}%)`;
+          } else {
+            matchBadge.className = 'match-badge tm';
+            matchBadge.textContent = `记忆库匹配 (${Math.round(match.score * 100)}%)`;
+          }
+          statusEl.textContent = '已从本地库匹配，未调用 API';
+        }
+      }, 400);
+
+      sourceText.addEventListener('input', onSourceInput);
+
+      /* 翻译按钮 */
+      document.getElementById('translateBtn').addEventListener('click', async () => {
+        const text = sourceText.value.trim();
+        if (!text) {
+          showToast('请输入待翻译文本', 'warning');
+          return;
+        }
+
+        const fromLang = document.getElementById('fromLang').value;
+        const toLang   = document.getElementById('toLang').value;
+
+        statusEl.textContent = '翻译中…';
+        document.getElementById('translateBtn').disabled = true;
+
+        try {
+          /* 步骤1：优先查语料库和记忆库 */
+          const match = Matcher.lookup(text);
+          if (match) {
+            targetText.value = match.target;
+            const srcLabel = match.source === 'corpus' ? '语料库' : '记忆库';
+            statusEl.textContent = `命中${srcLabel}（相似度 ${Math.round(match.score * 100)}%），未调用 API`;
+            showToast(`已从${srcLabel}获取译文，节约 API 调用`, 'success');
+
+            /* 仍然存入记忆库（更新记忆） */
+            TM.add(text, match.target, fromLang, toLang);
+            this.renderTmList();
+            return;
+          }
+
+          /* 步骤2：调用百度 API */
+          const result = await BaiduAPI.translate(text, fromLang, toLang);
+          targetText.value = result;
+          statusEl.textContent = '翻译完成（百度 API）';
+
+          /* 步骤3：自动存入翻译记忆库 */
+          TM.add(text, result, fromLang, toLang);
+          this.renderTmList();
+          showToast('翻译完成，已自动存入记忆库', 'success');
+
+        } catch (err) {
+          statusEl.textContent = '';
+          showToast(err.message, 'error');
+        } finally {
+          document.getElementById('translateBtn').disabled = false;
+        }
+      });
+
+      document.getElementById('clearTranslateBtn').addEventListener('click', () => {
+        sourceText.value = '';
+        targetText.value = '';
+        matchBadge.className = 'match-badge';
+        statusEl.textContent = '';
+      });
+
+      document.getElementById('copyTargetBtn').addEventListener('click', async () => {
+        const text = targetText.value;
+        if (!text) { showToast('译文为空', 'warning'); return; }
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('译文已复制', 'success');
+        } catch {
+          showToast('复制失败，请手动选择复制', 'error');
+        }
+      });
+    },
+
+    /* ---------- 记忆库管理 ---------- */
+    bindMemory() {
+      document.getElementById('tmSearch').addEventListener('input', debounce(e => {
+        this.renderTmList(e.target.value.trim());
+      }, 300));
+
+      document.getElementById('clearTmBtn').addEventListener('click', () => {
+        if (!confirm('确定清空全部翻译记忆？此操作不可恢复。')) return;
+        TM.clear();
+        this.renderTmList();
+        showToast('记忆库已清空', 'success');
+      });
+    },
+
+    renderTmList(keyword = '') {
+      let entries = TM.getAll();
+      if (keyword) {
+        const kw = keyword.toLowerCase();
+        entries = entries.filter(e =>
+          e.source.toLowerCase().includes(kw) || e.target.toLowerCase().includes(kw)
+        );
+      }
+
+      document.getElementById('tmStats').textContent = `共 ${TM.getAll().length} 条记忆${keyword ? `，筛选 ${entries.length} 条` : ''}`;
+
+      const list = document.getElementById('tmList');
+      if (entries.length === 0) {
+        list.innerHTML = '<li class="empty-state">暂无记忆条目</li>';
+        return;
+      }
+
+      list.innerHTML = entries.map(e => `
+        <li class="entry-item" data-id="${e.id}">
+          <div class="entry-content">
+            <div class="entry-source">${escapeHtml(e.source)}</div>
+            <div class="entry-target">${escapeHtml(e.target)}</div>
+            <div class="entry-meta">${e.fromLang || '?'} → ${e.toLang || '?'} · ${formatDate(e.createdAt)}</div>
+          </div>
+          <button class="btn btn-danger btn-sm tm-delete" data-id="${e.id}">删除</button>
+        </li>
+      `).join('');
+
+      list.querySelectorAll('.tm-delete').forEach(btn => {
+        btn.addEventListener('click', () => {
+          TM.remove(btn.dataset.id);
+          this.renderTmList(document.getElementById('tmSearch').value.trim());
+          showToast('已删除', 'success');
+        });
+      });
+    },
+
+    /* ---------- 语料库管理 ---------- */
+    bindCorpus() {
+      document.getElementById('importCorpusBtn').addEventListener('click', () => {
+        const text = document.getElementById('corpusImport').value;
+        if (!text.trim()) {
+          showToast('请粘贴语料内容', 'warning');
+          return;
+        }
+        const items = Corpus.parseImportText(text);
+        if (items.length === 0) {
+          showToast('未能解析出有效语料，请检查格式', 'warning');
+          return;
+        }
+        const added = Corpus.importBatch(items);
+        this.renderCorpusList();
+        document.getElementById('corpusImport').value = '';
+        showToast(`成功导入 ${added} 条语料${added < items.length ? `（跳过 ${items.length - added} 条重复）` : ''}`, 'success');
+      });
+
+      document.getElementById('clearCorpusInputBtn').addEventListener('click', () => {
+        document.getElementById('corpusImport').value = '';
+      });
+
+      document.getElementById('corpusSearch').addEventListener('input', debounce(e => {
+        this.renderCorpusList(e.target.value.trim());
+      }, 300));
+
+      document.getElementById('clearCorpusBtn').addEventListener('click', () => {
+        if (!confirm('确定清空全部语料？此操作不可恢复。')) return;
+        Corpus.clear();
+        this.renderCorpusList();
+        showToast('语料库已清空', 'success');
+      });
+    },
+
+    renderCorpusList(keyword = '') {
+      let entries = Corpus.getAll();
+      if (keyword) {
+        const kw = keyword.toLowerCase();
+        entries = entries.filter(e =>
+          e.source.toLowerCase().includes(kw) || e.target.toLowerCase().includes(kw)
+        );
+      }
+
+      document.getElementById('corpusStats').textContent = `共 ${Corpus.getAll().length} 条语料${keyword ? `，筛选 ${entries.length} 条` : ''}`;
+
+      const list = document.getElementById('corpusList');
+      if (entries.length === 0) {
+        list.innerHTML = '<li class="empty-state">暂无语料条目</li>';
+        return;
+      }
+
+      list.innerHTML = entries.map(e => `
+        <li class="entry-item" data-id="${e.id}">
+          <div class="entry-content">
+            <div class="entry-source">${escapeHtml(e.source)}</div>
+            <div class="entry-target">${escapeHtml(e.target)}</div>
+            <div class="entry-meta">${formatDate(e.createdAt)}</div>
+          </div>
+          <button class="btn btn-danger btn-sm corpus-delete" data-id="${e.id}">删除</button>
+        </li>
+      `).join('');
+
+      list.querySelectorAll('.corpus-delete').forEach(btn => {
+        btn.addEventListener('click', () => {
+          Corpus.remove(btn.dataset.id);
+          this.renderCorpusList(document.getElementById('corpusSearch').value.trim());
+          showToast('已删除', 'success');
+        });
+      });
+    },
+
+    /* ---------- 字幕翻译模块 ---------- */
+    bindSubtitle() {
+      document.getElementById('translateSrtBtn').addEventListener('click', async () => {
+        const srtText = document.getElementById('srtInput').value.trim();
+        if (!srtText) {
+          showToast('请粘贴 SRT 字幕', 'warning');
+          return;
+        }
+
+        const blocks = SRT.parse(srtText);
+        if (blocks.length === 0) {
+          showToast('未能解析 SRT 格式，请检查内容', 'warning');
+          return;
+        }
+
+        const fromLang = document.getElementById('srtFromLang').value;
+        const toLang   = document.getElementById('srtToLang').value;
+        const statusEl = document.getElementById('srtStatus');
+        const progressWrap = document.getElementById('srtProgressWrap');
+        const progressBar  = document.getElementById('srtProgressBar');
+        const outputEl     = document.getElementById('srtOutput');
+        const btn          = document.getElementById('translateSrtBtn');
+
+        btn.disabled = true;
+        progressWrap.classList.add('show');
+        outputEl.value = '';
+
+        let apiCalls = 0;
+        let cacheHits = 0;
+
+        for (let i = 0; i < blocks.length; i++) {
+          const block = blocks[i];
+          const originalText = block.lines.join('\n');
+          block.originalLines = [...block.lines];
+          block.translatedLines = [];
+
+          /* 逐行翻译每段字幕文本 */
+          for (const line of block.lines) {
+            const trimmed = line.trim();
+            if (!trimmed) {
+              block.translatedLines.push('');
+              continue;
+            }
+
+            /* 优先本地匹配 */
+            const match = Matcher.lookup(trimmed);
+            if (match) {
+              block.translatedLines.push(match.target);
+              cacheHits++;
+            } else {
+              try {
+                const translated = await BaiduAPI.translate(trimmed, fromLang, toLang);
+                block.translatedLines.push(translated);
+                apiCalls++;
+                /* 存入记忆库 */
+                TM.add(trimmed, translated, fromLang, toLang);
+                /* 限速：避免 API 频率限制 */
+                await sleep(300);
+              } catch (err) {
+                block.translatedLines.push(`[翻译失败: ${err.message}]`);
+              }
+            }
+          }
+
+          const pct = Math.round(((i + 1) / blocks.length) * 100);
+          progressBar.style.width = pct + '%';
+          statusEl.textContent = `进度 ${i + 1}/${blocks.length}（API ${apiCalls} 次，本地命中 ${cacheHits} 次）`;
+        }
+
+        outputEl.value = SRT.buildBilingual(blocks);
+        statusEl.textContent = `完成！共 ${blocks.length} 条字幕，API 调用 ${apiCalls} 次，本地命中 ${cacheHits} 次`;
+        btn.disabled = false;
+        this.renderTmList();
+        showToast('双语字幕生成完成', 'success');
+      });
+
+      document.getElementById('clearSrtBtn').addEventListener('click', () => {
+        document.getElementById('srtInput').value = '';
+        document.getElementById('srtOutput').value = '';
+        document.getElementById('srtStatus').textContent = '';
+        document.getElementById('srtProgressWrap').classList.remove('show');
+        document.getElementById('srtProgressBar').style.width = '0%';
+      });
+
+      document.getElementById('copySrtBtn').addEventListener('click', async () => {
+        const text = document.getElementById('srtOutput').value;
+        if (!text) { showToast('输出为空', 'warning'); return; }
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast('双语字幕已复制到剪贴板', 'success');
+        } catch {
+          showToast('复制失败，请手动选择复制', 'error');
+        }
+      });
+    }
+  };
+
+  /* ================================================================
+     辅助函数
+     ================================================================ */
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatDate(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
+  /* ================================================================
+     启动应用
+     ================================================================ */
+  document.addEventListener('DOMContentLoaded', () => UI.init());
+
+})();
+</script>
+</body>
+</html>
